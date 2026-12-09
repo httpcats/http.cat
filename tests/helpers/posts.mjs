@@ -1,9 +1,11 @@
 // The blog posts in content/blog/ (spec 0004), newest first, read from their
 // file names. Shared by the build test and the smoke test.
 
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+
+import { splitFrontMatter } from '../../lib/front-matter.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -20,3 +22,8 @@ export function listPosts() {
       a.date === b.date ? a.slug.localeCompare(b.slug) : b.date.localeCompare(a.date),
     );
 }
+
+// a post's front matter and the Markdown after it, as the site reads them;
+// throws on invalid front matter
+export const readPost = ({ file, date }) =>
+  splitFrontMatter(readFileSync(path.join(postsDir, file), 'utf8'), date);

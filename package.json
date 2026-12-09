@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs",
-    "test:smoke": "node --test tests/smoke/*.test.mjs",
+    "test:smoke": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/smoke/*.test.mjs",
     "deploy": "./scripts/deploy.sh",
     "scrapper": "node ./scripts/scrapper.js",
     "nginx:up": "./scripts/local-nginx.sh up",

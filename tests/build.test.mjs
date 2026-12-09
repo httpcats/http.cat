@@ -12,7 +12,8 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 
 import { expectedStatusJson } from './helpers/status-json.mjs';
-import { listPosts, postFileName, postsDir } from './helpers/posts.mjs';
+import { listPosts, postFileName, postsDir, readPost } from './helpers/posts.mjs';
+import { isValidDate } from '../lib/front-matter.ts';
 
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -109,18 +110,23 @@ describe('blog posts (spec 0004)', () => {
 
   test('dates are real and slugs are unique and not all digits', () => {
     for (const { file, date, slug } of posts) {
-      const parsed = new Date(`${date}T00:00:00Z`);
-      assert.ok(!Number.isNaN(parsed.getTime()), `${file}: invalid date`);
-      assert.equal(parsed.toISOString().slice(0, 10), date, `${file}: invalid date`);
+      assert.ok(isValidDate(date), `${file}: invalid date`);
       assert.ok(!/^\d+$/.test(slug), `${file}: the slug is all digits`);
     }
     const slugs = posts.map((post) => post.slug);
     assert.deepEqual(slugs, [...new Set(slugs)], 'duplicate slugs');
   });
 
+  test('every post has valid front matter, if any', () => {
+    for (const post of posts) {
+      assert.doesNotThrow(() => readPost(post), `${post.file}: invalid front matter`);
+    }
+  });
+
   test('every post starts with a `# ` title followed by a paragraph', () => {
-    for (const { file } of posts) {
-      const markdown = readFileSync(path.join(postsDir, file), 'utf8');
+    for (const post of posts) {
+      const { file } = post;
+      const { markdown } = readPost(post);
       const [heading, paragraph] = unified().use(remarkParse).parse(markdown).children;
       assert.ok(markdown.startsWith('# '), `${file}: doesn't start with \`# \``);
       assert.equal(heading?.type, 'heading', `${file}: no title`);
@@ -274,6 +280,23 @@ describe('build output', () => {
     assert.deepEqual(linked, posts.map(({ slug }) => slug));
   });
 
+  test('a post page shows its dates, and its update only if it has one (spec 0004)', () => {
+    for (const post of listPosts()) {
+      const { updated } = readPost(post).frontMatter;
+      const file = `out/blog/${post.slug}.html`;
+      const html = readFileSync(path.join(root, file), 'utf8').replace(/<!-- -->/g, '');
+      const times = [...html.matchAll(/<time dateTime="([^"]+)">/g)].map(([, date]) => date);
+      const modified = /<meta property="article:modified_time" content="([^"]*)"\/>/.exec(html)?.[1];
+
+      assert.deepEqual(times, updated ? [post.date, updated] : [post.date], `${file}: <time> dates`);
+      assert.equal(html.includes('· Updated <time'), Boolean(updated), `${file}: "Updated"`);
+      assert.ok(html.includes(`<meta property="article:published_time" content="${post.date}"/>`), `${file}: published_time`);
+      assert.equal(modified, updated, `${file}: modified_time`);
+      // the front matter isn't rendered: the title comes right after the dates
+      assert.match(html, /<\/time><\/div><div><h1>/, `${file}: something between the dates and the title`);
+    }
+  });
+
   test('the about pages exist and link to the Flickr set (spec 0007)', () => {
     for (const [file, title] of [
       ['out/about.html', 'About | HTTP Cats'],
@@ -397,7 +420,9 @@ describe('sitemap and language tags (spec 0005)', () => {
   const site = 'https://http.cat';
 
   // Every page that should be in the sitemap: its URL path, exported file,
-  // <html lang>, English/Catalan pair (translated pages only) and image.
+  // <html lang>, English/Catalan pair (translated pages only), image and
+  // lastmod (blog only: a post's updated or publication date, and the
+  // newest publication date for /blog).
   const pair = (en, ca) => ({ en: `${site}${en}`, ca: `${site}${ca}`, 'x-default': `${site}${en}` });
   const pages = [
     { path: '/', file: 'out/index.html', lang: 'en', languages: pair('/', '/ca') },
@@ -412,11 +437,12 @@ describe('sitemap and language tags (spec 0005)', () => {
     }),
     { path: '/about', file: 'out/about.html', lang: 'en', languages: pair('/about', '/ca/about') },
     { path: '/ca/about', file: 'out/ca/about.html', lang: 'ca', languages: pair('/about', '/ca/about') },
-    { path: '/blog', file: 'out/blog.html', lang: 'en' },
-    ...listPosts().map(({ slug }) => ({
-      path: `/blog/${slug}`,
-      file: `out/blog/${slug}.html`,
+    { path: '/blog', file: 'out/blog.html', lang: 'en', lastmod: listPosts()[0].date },
+    ...listPosts().map((post) => ({
+      path: `/blog/${post.slug}`,
+      file: `out/blog/${post.slug}.html`,
       lang: 'en',
+      lastmod: readPost(post).frontMatter.updated ?? post.date,
     })),
   ];
 
@@ -433,7 +459,7 @@ describe('sitemap and language tags (spec 0005)', () => {
         ),
       ),
       images: [...body.matchAll(/<image:loc>([^<]*)<\/image:loc>/g)].map(([, src]) => src),
-      lastmod: body.includes('<lastmod>'),
+      lastmods: [...body.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map(([, date]) => date),
     }));
     return new Map(entries.map((entry) => [entry.loc, entry]));
   };
@@ -446,14 +472,15 @@ describe('sitemap and language tags (spec 0005)', () => {
     );
   });
 
-  test('sitemap entries have their language versions and cat image, and nothing else', () => {
+  test('sitemap entries have their language versions, cat image and lastmod, and nothing else', () => {
     const entries = readSitemap();
     for (const page of pages) {
       const entry = entries.get(`${site}${page.path}`);
       assert.ok(entry, `${page.path} missing`);
       assert.deepEqual(entry.languages, page.languages ?? {}, `${page.path}: alternates`);
       assert.deepEqual(entry.images, page.image ? [page.image] : [], `${page.path}: images`);
-      assert.equal(entry.lastmod, false, `${page.path}: has a lastmod`);
+      // a YYYY-MM-DD date, not a timestamp
+      assert.deepEqual(entry.lastmods, page.lastmod ? [page.lastmod] : [], `${page.path}: lastmod`);
     }
   });
 

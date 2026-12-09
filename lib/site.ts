@@ -73,8 +73,10 @@ type OpenGraphPage = {
   title: string;
   description: string;
   type?: 'website' | 'article';
-  // for articles (blog posts): their date, as YYYY-MM-DD
+  // for articles (blog posts): their date, and the date they were last
+  // updated if they have one, as YYYY-MM-DD
   publishedTime?: string;
+  modifiedTime?: string;
   // defaults to the 100 Continue cat
   image?: { url: string; alt: string };
 };
@@ -89,6 +91,7 @@ export function openGraphFor({
   description,
   type = 'website',
   publishedTime,
+  modifiedTime,
   image = { url: absoluteUrl('/100.jpg'), alt: SITE_NAME },
 }: OpenGraphPage): NonNullable<Metadata['openGraph']> {
   const other: Locale = locale === 'ca' ? 'en' : 'ca';
@@ -103,5 +106,6 @@ export function openGraphFor({
     ...(pathname !== undefined && { url: alternatesFor(pathname).canonical }),
     images: [image],
     ...(publishedTime !== undefined && { publishedTime }),
+    ...(modifiedTime !== undefined && { modifiedTime }),
   };
 }

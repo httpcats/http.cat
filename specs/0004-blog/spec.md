@@ -1,6 +1,7 @@
 # 0004: Blog
 
-- **Status:** implemented
+- **Status:** implemented (amended 2026-12-09: front matter with an
+  `updated` date, see "Front matter")
 - **Issue:** —
 - **Affects:** site (Next.js), content
 
@@ -45,13 +46,20 @@ The page has the same header and footer as the rest of the site, and a
 
 ### The post page (`/blog/<slug>`)
 
-- the date, and the whole Markdown file (title heading included) rendered with
+- the date, and the post's Markdown (the whole file after its front matter,
+  title heading included) rendered with
   the same pipeline as the status descriptions (`lib/status-info.ts`:
   external links open in a new tab, inline HTML allowed). No author is shown.
+- for a post with an `updated` date (see "Front matter"), the update after
+  the date: "1 November 2026 · Updated 5 December 2026", both in `<time>`
+  elements with their `YYYY-MM-DD` as `dateTime`. A post without one shows
+  only its date, as before. (Added 2026-12-05.)
 - a link back to `/blog`
 - `<title>`: `<post title> | HTTP Cats`
 - `description`, Open Graph and Twitter metadata: the post's description, and
   the site's default image (`https://http.cat/100.jpg`)
+- `article:published_time`: the date; and, only for a post with an
+  `updated` date, `article:modified_time`: that date (added 2026-12-05)
 
 ### Getting to the blog
 
@@ -68,9 +76,9 @@ in both languages before.)
 
 ### Content
 
-One plain Markdown file per post, `content/blog/<YYYY-MM-DD>-<slug>.md`, with
-no front matter and no separate index. Everything the site needs comes from
-the file itself:
+One Markdown file per post, `content/blog/<YYYY-MM-DD>-<slug>.md`, with
+optional front matter (see "Front matter") and no separate index. Everything
+the site needs comes from the file itself:
 
 `content/blog/2026-11-01-hello-world.md`:
 
@@ -86,11 +94,13 @@ This is where I'll post news about the site...
 |---|---|
 | URL | the file name without the date: `/blog/hello-world` |
 | date | the file name's `YYYY-MM-DD` prefix, the publication date. Sorts the list; ties broken by slug |
-| title | the first line, which must be a `# ` heading (plain text, no links) |
+| title | the first line (after the front matter, if any), which must be a `# ` heading (plain text, no links) |
 | description | the first paragraph after the title, as plain text (Markdown formatting removed). Used in the page's metadata (search results and link previews), so it should be a sentence or two |
+| last updated | `updated` in the front matter, optional. Shown on the post page and used for the sitemap's `lastmod` (spec 0005) |
 
-The build fails if a file doesn't match the name pattern, doesn't start with a
-`# ` heading, or has no paragraph after it.
+The build fails if a file doesn't match the name pattern, has invalid front
+matter, doesn't start with a `# ` heading (after the front matter), or has no
+paragraph after it.
 
 Slugs are lowercase letters, digits and hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`),
 not all digits (so a post URL can never look like a status code), and unique
@@ -100,6 +110,59 @@ link. Changing the date prefix doesn't.
 `content/blog/` is a subdirectory, so the existing check for orphan files in
 `content/` (which only looks at `*.md` directly in `content/` and
 `content/ca/`) isn't affected.
+
+### Front matter
+
+(Added 2026-12-05. Posts had no front matter before; a post without it works
+exactly as it did.)
+
+A post can start with a front matter block holding its `updated` date, the
+date of its last significant change:
+
+`content/blog/2026-11-01-hello-world.md`:
+
+```markdown
+---
+updated: 2026-12-05
+---
+
+# Hello, world
+
+http.cat has a blog.
+```
+
+- The block is optional. If present, the file's first line is `---`, then
+  one `key: value` per line, then a `---` line. Blank lines inside the
+  block and between it and the title are ignored, as is trailing
+  whitespace on its lines.
+- It's a strict `key: value` format, not YAML: one space after the colon,
+  an unquoted value with no spaces, no comments. `updated: '2026-12-05'` or
+  `# note` fail the build.
+- A post's line endings (LF or CRLF) and a leading byte order mark don't
+  matter, with or without front matter.
+- A post whose first line is `---` is read as front matter, so a post
+  can't start with a `---` thematic break (it couldn't before either: the
+  first line had to be the title).
+- `updated` is the only key, and the only one the build accepts: an unknown
+  key fails the build, so a typo (`upated:`) can't be silently ignored.
+  Adding a key is a change to this spec.
+- `updated` is a real `YYYY-MM-DD` date, later than the publication date in
+  the file name. Not checked against today's date, so the build doesn't
+  depend on when it runs.
+- The build fails on: an unclosed block, an empty block, a line that isn't
+  `key: value`, an unknown or repeated key, an invalid date, or an
+  `updated` that isn't after the publication date.
+- The front matter is never rendered: the title check, the description and
+  the rendered post all use the Markdown after it.
+
+Setting `updated` is up to whoever edits the post, and nothing sets it
+automatically. Set it for changes a reader would care about (a correction,
+a new section, changed instructions), not for typos or formatting. It's
+what tells search engines the post changed (spec 0005), and Google stops
+trusting dates that change without the page changing in a meaningful way.
+
+The list page (`/blog`) keeps showing only the publication date, and the
+list order doesn't change: updating a post doesn't move it up.
 
 ### Posts are content
 
@@ -128,6 +191,16 @@ through Nginx, so the image would be broken in `npm run dev`.
   each file name, reads the title and description from the Markdown with the
   `remark-parse` parser the site already uses, and fails the build on an
   invalid post. No new dependency.
+- The front matter (added 2026-12-05) is split off and parsed by a small,
+  strict parser in its own module, `lib/front-matter.ts`, with no imports,
+  so the unit tests can load it directly. No YAML dependency: the format is
+  flat `key: value` lines with one known key, which YAML would only make
+  more permissive (quoted strings, dates parsed as timestamps, nested
+  values). If a later key needs real YAML, that's the time to add one.
+  `lib/posts.ts` passes only the Markdown after the front matter to the
+  title check and to `renderMarkdown`, adds the file name to the parser's
+  errors, and uses its `isValidDate` for the file-name date too. `openGraphFor` in `lib/site.ts` gets
+  a `modifiedTime`, next to `publishedTime`.
 - The Markdown pipeline in `lib/status-info.ts` is extracted into
   `lib/markdown.ts` so posts and statuses render the same way.
 - Dates are shown as e.g. "2 November 2026", formatted in UTC so the build
@@ -162,6 +235,12 @@ through Nginx, so the image would be broken in `npm run dev`.
 - `tests/smoke/urls.test.mjs`: the new rows.
 - README: a "Writing a blog post" section (file name, title heading, first
   paragraph, images).
+- Front matter (2026-12-05): the baseline invariant on `content/blog/`
+  allows the optional front matter before the title; the README's "Writing
+  a blog post" section explains `updated` and when to set it;
+  `tests/helpers/posts.mjs` and the blog build tests read the title after
+  the front matter; a new `tests/posts.test.mjs` unit-tests
+  `lib/front-matter.ts`.
 
 ## Out of scope
 
@@ -174,8 +253,14 @@ through Nginx, so the image would be broken in `npm run dev`.
   so it gets its own spec.
 - **Dated URLs** (`/blog/2026/11/<slug>`): posts are `/blog/<slug>`.
 - **Authors:** no author field or author pages.
-- **Per-post metadata** beyond what's in the Markdown (e.g. a custom Open
-  Graph image): would need front matter, which was decided against.
+- **Per-post metadata** other than `updated` (e.g. a custom Open Graph
+  image, tags). The front matter could carry it since 2026-12-05, but each
+  new key is a change to this spec.
+- **Moving the date, title or description into the front matter.** They stay
+  where they are (file name, heading, first paragraph), so existing posts
+  need no change and there's one source for each.
+- **An update history** or showing what changed: only the latest `updated`
+  date.
 - Comments, tags or categories, search, pagination.
 - Drafts or scheduled posts: an unpublished post lives on a branch.
 - A JSON version of posts or of the list.
@@ -209,6 +294,34 @@ through Nginx, so the image would be broken in `npm run dev`.
       marked implemented without checking a rendered card)
 - [x] Baseline, README and smoke test updated. (2026-11-02)
 
+Front matter (amendment of 2026-12-05):
+
+- [x] Unit test (`lib/front-matter.ts`, no build needed): no block gives no
+      `updated` and the whole file as the Markdown; a valid block gives the
+      date and the Markdown after it; each failure case under "Front
+      matter" throws (unclosed, empty, not `key: value`, unknown key,
+      repeated key, invalid date, `updated` not after the publication
+      date); CRLF, a BOM and trailing whitespace parse the same as the
+      plain version; `isValidDate` returns false (doesn't throw) for
+      `2026-13-01` and `2026-02-30`. (2026-12-08, `tests/posts.test.mjs`)
+- [x] Build test: for every post, `out/blog/<slug>.html` shows the update
+      (`Updated` with a `<time dateTime="<updated>">`) and has
+      `article:modified_time` if and only if the post has `updated`; and no
+      post's HTML contains its front matter: nothing (such as an `<hr>` or
+      `updated:` text) between the dates and the title. (2026-12-08)
+- [x] Manual: add `updated` to a post, build, and check the post page and
+      the sitemap entry (spec 0005); remove it again unless the post really
+      changed. Needed while no post has `updated`, since the build test
+      only covers the posts that exist. (2026-12-08, with `updated:
+      2026-12-08` on `vim-mode`: the page showed "11 November 2026 ·
+      Updated 8 December 2026" with `article:modified_time`, the sitemap
+      entry had `<lastmod>2026-12-08</lastmod>`, `/blog` kept the newest
+      publication date, and all tests passed. With the key misspelled
+      `upated`, the build failed with the file name and the key, and so did
+      the tests. The post was restored afterwards.)
+- [x] Baseline invariants and README "Writing a blog post" updated.
+      (2026-12-08)
+
 ## Open questions
 
 None. Resolved 2026-11-02:
@@ -221,7 +334,20 @@ None. Resolved 2026-11-02:
 - **Link:** in the footer.
 - **Post metadata:** plain Markdown, no front matter and no index file like
   `lib/statuses.js`. The date comes from the file name, the title from the
-  first heading, the description from the first paragraph.
+  first heading, the description from the first paragraph. (2026-12-05:
+  front matter added for one key, `updated`, so the sitemap can say when a
+  post changed. The rest stays as decided.)
 - **URLs:** `/blog/<slug>`, not dated.
 - **Author:** none.
 - **Sitemap:** out of scope (there isn't one today).
+
+Resolved for the 2026-12-05 amendment:
+
+- **Parser:** a strict hand-written parser (decided 2026-12-08). A YAML
+  dependency would save only the few lines that split the block off; the
+  validation is the same either way, and common YAML parsers (`js-yaml`,
+  so `gray-matter`) turn an unquoted `2026-12-05` into a `Date`, which
+  would have to be turned back into a string for the sitemap (spec 0005).
+- **Showing the update on the page:** yes, "Updated <date>" after the date
+  (decided 2026-12-08), so readers can see the post changed and the visible
+  date agrees with the sitemap's `lastmod`.

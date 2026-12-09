@@ -128,6 +128,11 @@ describe('sitemap and language tags (spec 0005)', () => {
     const body = res.body.toString();
     assert.ok(body.includes('<loc>https://http.cat/status/404</loc>'), '/sitemap.xml: no status pages');
     assert.ok(body.includes('<loc>https://http.cat/ca/status/404</loc>'), '/sitemap.xml: no Catalan pages');
+    assert.match(
+      body,
+      /<loc>https:\/\/http\.cat\/blog<\/loc>\n<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/,
+      '/sitemap.xml: no lastmod on /blog',
+    );
     await check('/sitemap.xml/', { status: 301, location: '/sitemap.xml' });
   });
 

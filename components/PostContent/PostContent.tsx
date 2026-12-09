@@ -50,4 +50,10 @@ const PostContent = ({ children }: { children: React.ReactNode }) => (
   </article>
 );
 
+// A blog post's dates, above its title: the publication date and, for an
+// updated post, "· Updated <date>" (specs/0004-blog).
+export const PostDateLine = ({ children }: { children: React.ReactNode }) => (
+  <div className={styles.dateLine}>{children}</div>
+);
+
 export default PostContent;

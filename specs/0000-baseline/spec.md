@@ -69,7 +69,7 @@ The `200` and `404` JSON responses have `Access-Control-Allow-Origin: *`.
 |---|---|
 | Files in `public/` (e.g. `/robots.txt`, `/manifest.json`, `/opensearch.xml`, `/favicon.ico`) | `200`, the file. `/robots.txt` points to the sitemap |
 | `GET /about/<file>` for a file in `public/about/` | `200`, the file (images used by the about page, spec 0007) |
-| `GET /sitemap.xml` | `200`, `text/xml`, every page, with language alternates and the status pages' cat images (spec 0005) |
+| `GET /sitemap.xml` | `200`, `text/xml`, every page, with language alternates, the status pages' cat images, and `lastmod` on the blog pages only (spec 0005) |
 | Any file in the build output by its exact path (e.g. `/ca.html`, `/status/404.html`, `/index`, `/_not-found`, `/404.html`) | `200`, the file. Not linked from anywhere; a side effect of how Nginx serves `out/`. `/404.html` and `/_not-found` are Next's not-found page, which shows the 404 cat (spec 0002) |
 
 ### Not found
@@ -113,7 +113,9 @@ The `200` and `404` JSON responses have `Access-Control-Allow-Origin: *`.
 - Every file in `content/blog/` is named `<YYYY-MM-DD>-<slug>.md` (a real
   date, and a slug of lowercase letters, digits and hyphens that isn't all
   digits and is unique), and starts with a `# ` title followed by a
-  paragraph. There's at least one post. See spec 0004.
+  paragraph, after optional front matter whose only key is `updated` (a
+  real date after the publication date). There's at least one post. See
+  spec 0004.
 - `content/pages/about.md` and `content/ca/pages/about.md` exist and each
   show at least one image from `public/about/`, with alt text. See spec
   0007.

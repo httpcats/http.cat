@@ -1,9 +1,11 @@
 # 0005: Sitemap and language tags
 
-- **Status:** implemented
+- **Status:** implemented (amended 2026-12-09: `lastmod` on the blog, see
+  "Other fields")
 - **Issue:** —
 - **Affects:** site (Next.js), content
-- **Depends on:** 0004 (the blog pages are listed in the sitemap)
+- **Depends on:** 0004 (the blog pages are listed in the sitemap; since
+  2026-12-05, a post's `updated` date)
 
 ## Problem
 
@@ -147,16 +149,42 @@ Nothing visible on the pages changes.
 
 ### Other fields
 
-No `<lastmod>`, `<changefreq>` or `<priority>` in the sitemap. Nothing in
-the repo records when a page last changed (the build date would claim every
-page changed on every deploy, and git dates aren't reliable in a shallow CI
-checkout), and Google ignores `changefreq` and `priority`.
+No `<changefreq>` or `<priority>`: Google ignores them.
+
+`<lastmod>` only on the blog (added 2026-12-05; before that, no entry had
+one):
+
+| Entry | `<lastmod>` |
+|---|---|
+| `/blog/<slug>` | the post's `updated` date if it has one, otherwise its publication date (spec 0004) |
+| `/blog` | the newest publication date of any post |
+| every other page | none |
+
+```xml
+<url>
+  <loc>https://http.cat/blog/hello-world</loc>
+  <lastmod>2026-12-05</lastmod>
+</url>
+```
+
+The value is the date alone (`YYYY-MM-DD`, valid W3C Datetime), not a
+timestamp: the repo only knows the day, and a time would claim more
+precision than it has. `/blog` gets the newest publication date because
+that's when its content (the list of titles and dates) last changed: a
+post's `updated` date doesn't change the list.
+
+The other pages still have none. Nothing in the repo records when they last
+changed (the build date would claim every page changed on every deploy, and
+git dates aren't reliable in a shallow CI checkout), and a `lastmod` that
+isn't accurate is worse than none: Google stops trusting a site's `lastmod`
+values when they don't match real changes.
 
 ### Implementation
 
 - **Sitemap:** `app/sitemap.ts`, Next's sitemap metadata route
   (`MetadataRoute.Sitemap`, with `alternates.languages` for the hreflang
-  links and `images` for the cats). With `output: 'export'` it's written to
+  links, `images` for the cats and, since 2026-12-05, `lastModified` for
+  the blog). With `output: 'export'` it's written to
   `out/sitemap.xml` at build time. It's a static metadata route and takes
   precedence over the dynamic `app/[file]` route (which only generates
   `<code>.json` anyway, with `dynamicParams = false`).
@@ -199,6 +227,10 @@ checkout), and Google ignores `changefreq` and `priority`.
   `Cache-Control`; Cloudflare caches it at the edge and sends browsers
   `max-age=14400` (as for HTML and JSON), and the purge after each deploy
   already handles it.
+- **`lastModified`** (added 2026-12-05) is passed as the `YYYY-MM-DD`
+  string from `lib/posts.ts`, never as a `Date`: Next writes a string as
+  given, but turns a `Date` into a full ISO timestamp
+  (`2026-12-05T00:00:00.000Z`).
 
 ## Consequences in the repo
 
@@ -257,11 +289,25 @@ checkout), and Google ignores `changefreq` and `priority`.
       local container)
 - [x] Baseline, spec 0002, CLAUDE.md and smoke test updated. (2026-11-05)
 
+`lastmod` on the blog (amendment of 2026-12-05):
+
+- [x] Build test: each `/blog/<slug>` entry has exactly one `<lastmod>`,
+      equal to the post's `updated` date or, without one, its file-name
+      date; `/blog` has the newest file-name date; no other entry has a
+      `<lastmod>` (replaces the "no entry has a lastmod" assertion). All
+      `<lastmod>` values are `YYYY-MM-DD` with no time. (2026-12-08)
+- [x] Smoke test (local container, then production after deploy):
+      `/sitemap.xml` has a `<lastmod>` on `/blog`. (2026-12-08: all 24 smoke
+      checks pass against the local container)
+- [x] Baseline `/sitemap.xml` row updated. (2026-12-08)
+
 ## Open questions
 
 None. Resolved 2026-11-04 / 2026-11-05:
 
-- **`lastmod`, `changefreq`, `priority`:** omitted.
+- **`lastmod`, `changefreq`, `priority`:** omitted. (2026-12-05: `lastmod`
+  added for the blog, which has real dates since posts got an `updated`
+  date in spec 0004. Still omitted everywhere else.)
 - **Image sitemap:** included, pointing at `/images/<code>.jpg`.
 - **Head tags and `lang`:** in this spec rather than a later one.
 - **How to get `lang="ca"`:** two root layouts (route groups), with Next's

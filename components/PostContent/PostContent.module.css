@@ -148,10 +148,10 @@
   height: auto;
 }
 
-/* a blog post's date, above its title (not the dates in the blog's list) */
-.container > time {
-  display: block;
+/* a blog post's dates, above its title (not the dates in the blog's list) */
+.dateLine {
   margin-bottom: 0.5rem;
+  font-size: 0.875rem;
 }
 
 .container time {

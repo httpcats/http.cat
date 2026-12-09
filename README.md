@@ -131,8 +131,24 @@ The rest of the post...
 ```
 
 Post images go in `public/blog/<slug>/` (referenced as `/blog/<slug>/<file>`).
-For a cat, use `/images/<code>.jpg`. See
-[specs/0004-blog](specs/0004-blog/spec.md) for the details.
+For a cat, use `/images/<code>.jpg`.
+
+When you make a change to a published post that readers would care about (a
+correction, a new section, changed instructions), add or update its
+`updated` date in a front matter block at the top of the file:
+
+```markdown
+---
+updated: 2026-12-05
+---
+
+# Hello, world
+```
+
+The post then shows "Updated 5 December 2026", and the sitemap tells search
+engines it changed. Don't set it for typos or formatting. It's the only key
+the front matter accepts, and it must be after the date in the file name.
+See [specs/0004-blog](specs/0004-blog/spec.md) for the details.
 
 ## Editing the about page
 
