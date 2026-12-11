@@ -286,7 +286,9 @@ describe('build output', () => {
       const { updated } = readPost(post).frontMatter;
       const file = `out/blog/${post.slug}.html`;
       const html = readFileSync(path.join(root, file), 'utf8').replace(/<!-- -->/g, '');
-      const times = [...html.matchAll(/<time dateTime="([^"]+)">/g)].map(([, date]) => date);
+      // only the date line: a post's own body may have <time> elements too
+      const dateLine = /<div class="[^"]*dateLine">(.*?)<\/div>/.exec(html)?.[1] ?? '';
+      const times = [...dateLine.matchAll(/<time dateTime="([^"]+)">/g)].map(([, date]) => date);
       const modified = /<meta property="article:modified_time" content="([^"]*)"\/>/.exec(html)?.[1];
 
       assert.deepEqual(times, updated ? [post.date, updated] : [post.date], `${file}: <time> dates`);

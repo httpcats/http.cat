@@ -1,7 +1,7 @@
 # 0005: Sitemap and language tags
 
-- **Status:** implemented (amended 2026-12-09: `lastmod` on the blog, see
-  "Other fields")
+- **Status:** implemented (amended: `lastmod` on the blog, see "Other
+  fields"; drafted 2026-12-05, implemented 2026-12-09)
 - **Issue:** —
 - **Affects:** site (Next.js), content
 - **Depends on:** 0004 (the blog pages are listed in the sitemap; since

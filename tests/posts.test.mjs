@@ -26,13 +26,13 @@ test('blank lines, trailing whitespace, CRLF and a BOM read the same', () => {
     `---\n\nupdated: 2026-12-05\n\n---\n${post}`,
     `--- \nupdated: 2026-12-05 \n---\t\n \n\n${post}`,
     `---\r\nupdated: 2026-12-05\r\n---\r\n\r\n${post.replace(/\n/g, '\r\n')}`,
-    `﻿---\nupdated: 2026-12-05\n---\n${post}`,
+    `\uFEFF---\nupdated: 2026-12-05\n---\n${post}`,
   ];
   for (const source of sources) {
     assert.deepEqual(splitFrontMatter(source, date), expected, JSON.stringify(source));
   }
   // without front matter too
-  assert.deepEqual(splitFrontMatter(`﻿${post.replace(/\n/g, '\r\n')}`, date), {
+  assert.deepEqual(splitFrontMatter(`\uFEFF${post.replace(/\n/g, '\r\n')}`, date), {
     frontMatter: {},
     markdown: post,
   });

@@ -1,7 +1,7 @@
 # 0004: Blog
 
-- **Status:** implemented (amended 2026-12-09: front matter with an
-  `updated` date, see "Front matter")
+- **Status:** implemented (amended: front matter with an `updated` date,
+  see "Front matter"; drafted 2026-12-05, implemented 2026-12-09)
 - **Issue:** —
 - **Affects:** site (Next.js), content
 
