@@ -33,8 +33,10 @@ New features and behavior changes start as a spec in `specs/`. Read
 
 ## How it fits together
 
-- `lib/statuses.js`: the list of statuses shown on the site. It's CommonJS so the
-  Node scripts in `scripts/` can reuse it.
+- `lib/statuses.js`: the list of statuses shown on the site. It's plain
+  JavaScript so the Node scripts in `scripts/` can import it too. The repo is
+  ES modules throughout (`"type": "module"`), so Node loads the `.ts` files
+  the tests import without warnings.
 - `content/<code>.md` and `content/ca/<code>.md`: status descriptions (English
   and Catalan), rendered by `lib/status-info.ts`.
 - `locales/{en,ca}/common.json`: UI strings. Both files must have the same keys.

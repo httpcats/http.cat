@@ -2,13 +2,12 @@
 // Shared by the build test and the smoke test.
 
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const require = createRequire(import.meta.url);
+import statuses from '../../lib/statuses.js';
+
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const statuses = require('../../lib/statuses.js');
 
 export function expectedStatusJson(code) {
   // the content file without its `## Description` heading

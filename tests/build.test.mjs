@@ -14,10 +14,11 @@ import remarkParse from 'remark-parse';
 import { expectedStatusJson } from './helpers/status-json.mjs';
 import { listPosts, postFileName, postsDir, readPost } from './helpers/posts.mjs';
 import { isValidDate } from '../lib/front-matter.ts';
+import statuses from '../lib/statuses.js';
 
+// for the locale JSON files
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const statuses = require('../lib/statuses.js');
 const codes = Object.keys(statuses);
 
 // Images served at /<name> that aren't in statuses.js (see the baseline spec)

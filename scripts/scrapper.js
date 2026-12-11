@@ -1,8 +1,8 @@
-const fs = require('fs/promises');
-const pMap = require('p-map');
-const jsdom = require('jsdom');
+import fs from 'node:fs/promises';
+import pMap from 'p-map';
+import jsdom from 'jsdom';
 
-const statuses = require('../lib/statuses');
+import statuses from '../lib/statuses.js';
 
 const extractDescription = (html) => {
   const dom = new jsdom.JSDOM(html);

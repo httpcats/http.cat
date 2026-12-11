@@ -1,7 +1,7 @@
-const fs = require('node:fs');
-const path = require('node:path');
+import fs from 'node:fs';
+import path from 'node:path';
 
-const outDir = path.join(__dirname, '..', 'out');
+const outDir = path.join(import.meta.dirname, '..', 'out');
 const caDir = path.join(outDir, 'ca');
 
 fs.mkdirSync(caDir, { recursive: true });

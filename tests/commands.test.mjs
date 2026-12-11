@@ -4,12 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 
 import { COMMANDS, matchCommands } from '../lib/commands.ts';
+import statusesByCode from '../lib/statuses.js';
 
-const require = createRequire(import.meta.url);
-const statuses = Object.values(require('../lib/statuses.js'));
+const statuses = Object.values(statusesByCode);
 
 // the rows as typed text: `theme {dark|light}` for a hint, `theme dark` (or
 // `blog`) for an option
